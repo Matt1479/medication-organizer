@@ -83,7 +83,7 @@ public class ScheduleDay {
         return dayOfWeek;
     }
 
-    public void setDayOfWeek(DayOfWeek dayOfWeek) {
+    void setDayOfWeek(DayOfWeek dayOfWeek) {
         if (dayOfWeek == null) {
             throw new IllegalArgumentException("Day of week is required.");
         }

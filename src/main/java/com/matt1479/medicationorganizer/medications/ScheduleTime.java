@@ -88,7 +88,7 @@ public class ScheduleTime {
         return time;
     }
 
-    public void setTime(LocalTime time) {
+    void setTime(LocalTime time) {
         if (time == null) {
             throw new IllegalArgumentException("Time is required.");
         }

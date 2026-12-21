@@ -59,13 +59,9 @@ public class Medication {
     @Column(nullable = false)
     private MedicationForm form = MedicationForm.TABLET;
 
-    @NotNull
-    @Column(nullable = false)
     private BigDecimal doseAmount;
 
-    @NotNull
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private DoseUnit doseUnit;
 
     @NotNull
@@ -94,8 +90,6 @@ public class Medication {
             User user,
             UserOrganizer userOrganizer,
             String name,
-            BigDecimal doseAmount,
-            DoseUnit doseUnit,
             LocalDate startDate) {
 
         if (user == null) {
@@ -110,14 +104,6 @@ public class Medication {
             throw new IllegalArgumentException("Name is required.");
         }
 
-        if (doseAmount == null || doseAmount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Dose amount must be positive.");
-        }
-
-        if (doseUnit == null) {
-            throw new IllegalArgumentException("Dose unit is required.");
-        }
-
         if (startDate == null) {
             throw new IllegalArgumentException("Start date is required.");
         }
@@ -125,8 +111,6 @@ public class Medication {
         this.user = user;
         this.userOrganizer = userOrganizer;
         this.name = name.trim();
-        this.doseAmount = doseAmount;
-        this.doseUnit = doseUnit;
         this.startDate = startDate;
     }
 
@@ -141,7 +125,7 @@ public class Medication {
             LocalDate startDate,
             LocalDate endDate) {
 
-        this(user, userOrganizer, name, doseAmount, doseUnit, startDate);
+        this(user, userOrganizer, name, startDate);
 
         if ((strengthValue == null) != (strengthUnit == null)) {
             throw new IllegalArgumentException(
@@ -156,10 +140,21 @@ public class Medication {
             throw new IllegalArgumentException("Strength unit cannot be blank.");
         }
 
+        if ((doseAmount == null) != (doseUnit == null)) {
+            throw new IllegalArgumentException(
+                    "Dose amount and unit must be provided together.");
+        }
+
+        if (doseAmount != null && doseAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Dose amount must be positive.");
+        }
+
         validateDateRange(startDate, endDate);
 
         this.strengthValue = strengthValue;
         this.strengthUnit = strengthUnit;
+        this.doseAmount = doseAmount;
+        this.doseUnit = doseUnit;
         this.endDate = endDate;
     }
 
@@ -253,23 +248,21 @@ public class Medication {
         return doseAmount;
     }
 
-    public void setDoseAmount(BigDecimal doseAmount) {
-        if (doseAmount == null || doseAmount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Dose amount must be positive.");
-        }
-
-        this.doseAmount = doseAmount;
-    }
-
     public DoseUnit getDoseUnit() {
         return doseUnit;
     }
 
-    public void setDoseUnit(DoseUnit doseUnit) {
-        if (doseUnit == null) {
-            throw new IllegalArgumentException("Dose unit is required.");
+    public void setDose(BigDecimal doseAmount, DoseUnit doseUnit) {
+        if ((doseAmount == null) != (doseUnit == null)) {
+            throw new IllegalArgumentException(
+                    "Dose amount and unit must be provided together.");
+        }   
+
+        if (doseAmount != null && doseAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Dose amount must be positive.");
         }
 
+        this.doseAmount = doseAmount;
         this.doseUnit = doseUnit;
     }
 

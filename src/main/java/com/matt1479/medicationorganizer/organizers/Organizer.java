@@ -60,7 +60,7 @@ public class Organizer {
     private Instant updatedAt;
 
     @OneToMany(
-            // Compartment owns the relationship
+            // Compartment owns the foreign-key relationship
             mappedBy = "organizer", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("positionIndex ASC")
     private List<Compartment> compartments = new ArrayList<>();
