@@ -22,7 +22,12 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder encoder;
 
-    public UserService(UserRepository userRepository, PasswordEncoder encoder, AuthorizationService authorizationService, CurrentUser currentUser) {
+    public UserService(
+            UserRepository userRepository,
+            PasswordEncoder encoder,
+            AuthorizationService authorizationService,
+            CurrentUser currentUser) {
+
         this.userRepository = userRepository;
         this.encoder = encoder;
         this.authorizationService = authorizationService;
@@ -177,7 +182,6 @@ public class UserService {
 
         User user = userRepository.findById(id)
                 .orElseThrow(this::notFound);
-        ;
 
         if (!user.isEnabled()) {
             throw new ResponseStatusException(
@@ -244,7 +248,7 @@ public class UserService {
 
     private User findUser() {
         return userRepository.findById(currentUser.getId())
-            .orElseThrow(this::notFound);
+                .orElseThrow(this::notFound);
     }
 
 }
