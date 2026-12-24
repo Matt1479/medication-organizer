@@ -1,5 +1,7 @@
 package com.matt1479.medicationorganizer.organizers;
 
+import com.matt1479.medicationorganizer.security.AuthorizationService;
+import com.matt1479.medicationorganizer.security.CurrentUser;
 import com.matt1479.medicationorganizer.users.User;
 import com.matt1479.medicationorganizer.users.UserRepository;
 
@@ -16,6 +18,8 @@ import com.matt1479.medicationorganizer.organizers.dto.UserOrganizerResponse;
 @Service
 public class UserOrganizerService {
 
+    private final AuthorizationService authorizationService;
+    private final CurrentUser currentUser;
     private final UserOrganizerRepository userOrganizerRepository;
     private final UserRepository userRepository;
     private final OrganizerRepository organizerRepository;
@@ -23,20 +27,22 @@ public class UserOrganizerService {
     public UserOrganizerService(
             UserOrganizerRepository userOrganizerRepository,
             UserRepository userRepository,
-            OrganizerRepository organizerRepository) {
+            OrganizerRepository organizerRepository, CurrentUser currentUser,
+            AuthorizationService authorizationService) {
 
         this.userOrganizerRepository = userOrganizerRepository;
         this.userRepository = userRepository;
         this.organizerRepository = organizerRepository;
+        this.currentUser = currentUser;
+        this.authorizationService = authorizationService;
     }
 
     @Transactional
     public UserOrganizerResponse createUserOrganizer(
-            Long userId,
             Long organizerId,
             String displayName) {
 
-        User user = userRepository.findById(userId)
+        User user = userRepository.findById(currentUser.getId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "User not found."));
 
@@ -54,16 +60,12 @@ public class UserOrganizerService {
 
     @Transactional(readOnly = true)
     public UserOrganizerResponse getUserOrganizerById(Long id) {
-        UserOrganizer userOrganizer = userOrganizerRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User organizer not found."));
-
-        return toResponse(userOrganizer);
+        return toResponse(findAccessibleUserOrganizer(id));
     }
 
     @Transactional(readOnly = true)
-    public List<UserOrganizerResponse> getUserOrganizersByUserId(Long userId) {
-        User user = userRepository.findById(userId)
+    public List<UserOrganizerResponse> getUserOrganizersByUserId() {
+        User user = userRepository.findById(currentUser.getId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "User not found."));
 
@@ -73,6 +75,8 @@ public class UserOrganizerService {
 
     @Transactional(readOnly = true)
     public List<UserOrganizerResponse> getUserOrganizersByOrganizerId(Long organizerId) {
+        authorizationService.requireAdmin();
+
         Organizer organizer = organizerRepository.findById(organizerId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Organizer not found."));
@@ -83,6 +87,8 @@ public class UserOrganizerService {
 
     @Transactional(readOnly = true)
     public List<UserOrganizerResponse> getAllUserOrganizers() {
+        authorizationService.requireAdmin();
+
         List<UserOrganizer> userOrganizers = new ArrayList<>();
 
         userOrganizerRepository.findAll()
@@ -93,9 +99,7 @@ public class UserOrganizerService {
 
     @Transactional
     public void changeDisplayName(Long id, String displayName) {
-        UserOrganizer userOrganizer = userOrganizerRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User organizer not found."));
+        UserOrganizer userOrganizer = findAccessibleUserOrganizer(id);
 
         displayName = normalize(displayName);
 
@@ -105,9 +109,7 @@ public class UserOrganizerService {
 
     @Transactional
     public void activateUserOrganizer(Long id) {
-        UserOrganizer userOrganizer = userOrganizerRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User organizer not found."));
+        UserOrganizer userOrganizer = findAccessibleUserOrganizer(id);
 
         if (userOrganizer.isActive()) {
             throw new ResponseStatusException(
@@ -120,9 +122,7 @@ public class UserOrganizerService {
 
     @Transactional
     public void deactivateUserOrganizer(Long id) {
-        UserOrganizer userOrganizer = userOrganizerRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User organizer not found."));
+        UserOrganizer userOrganizer = findAccessibleUserOrganizer(id);
 
         if (!userOrganizer.isActive()) {
             throw new ResponseStatusException(
@@ -138,8 +138,8 @@ public class UserOrganizerService {
     }
 
     @Transactional
-    public void makeDefault(Long userId, Long userOrganizerId) {
-        UserOrganizer found = findUserOrganizer(userId, userOrganizerId);
+    public void makeDefault(Long userOrganizerId) {
+        UserOrganizer found = findAccessibleUserOrganizer(userOrganizerId);
 
         if (!found.isActive()) {
             throw new ResponseStatusException(
@@ -151,7 +151,7 @@ public class UserOrganizerService {
                     HttpStatus.BAD_REQUEST, "User organizer is already the default.");
         }
 
-        userOrganizerRepository.findByUserIdAndIsDefaultTrue(userId)
+        userOrganizerRepository.findByUserIdAndIsDefaultTrue(found.getUser().getId())
                 .ifPresent((userOrganizer) -> userOrganizer.removeDefault());
 
         found.makeDefault();
@@ -159,8 +159,8 @@ public class UserOrganizerService {
     }
 
     @Transactional
-    public void removeDefault(Long userId, Long userOrganizerId) {
-        UserOrganizer found = findUserOrganizer(userId, userOrganizerId);
+    public void removeDefault(Long userOrganizerId) {
+        UserOrganizer found = findAccessibleUserOrganizer(userOrganizerId);
 
         if (!found.isDefault()) {
             throw new ResponseStatusException(
@@ -197,10 +197,19 @@ public class UserOrganizerService {
         return value.trim();
     }
 
-    private UserOrganizer findUserOrganizer(Long userId, Long userOrganizerId) {
-        return userOrganizerRepository.findByIdAndUserId(userOrganizerId, userId)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "User organizer not found."));
+    private ResponseStatusException notFound() {
+        return new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "User organizer not found.");
+    }
+
+    private UserOrganizer findAccessibleUserOrganizer(Long id) {
+        if (authorizationService.isAdmin()) {
+            return userOrganizerRepository.findById(id)
+                    .orElseThrow(this::notFound);
+        }
+
+        return userOrganizerRepository.findByIdAndUserId(id, currentUser.getId())
+                .orElseThrow(this::notFound);
     }
 
 }
