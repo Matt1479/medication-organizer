@@ -49,9 +49,7 @@ public class MedicationScheduleService {
                 .map((scheduleTimeRequest) -> scheduleTimeRequest.time())
                 .collect(Collectors.toSet());
 
-        if (uniqueTimes.size() != request.times().stream()
-                .map(ScheduleTimeRequest::time).toList().size()) {
-
+        if (uniqueTimes.size() != request.times().size()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Schedule contains duplicate times.");
         }
@@ -112,13 +110,11 @@ public class MedicationScheduleService {
 
         Set<DayOfWeek> newDays = new HashSet<>(request.days());
 
-        Set<LocalTime> existingTimes = existing.getTimes().stream()
-                .map(ScheduleTime::getTime)
+        Set<ScheduleTimeRequest> existingTimes = existing.getTimes().stream()
+                .map((time) -> new ScheduleTimeRequest(time.getTime(), time.getTimeOfDay()))
                 .collect(Collectors.toSet());
 
-        Set<LocalTime> newTimes = request.times().stream()
-                .map(ScheduleTimeRequest::time)
-                .collect(Collectors.toSet());
+        Set<ScheduleTimeRequest> newTimes = new HashSet<>(request.times());
 
         return existingDays.equals(newDays)
                 && existingTimes.equals(newTimes)
