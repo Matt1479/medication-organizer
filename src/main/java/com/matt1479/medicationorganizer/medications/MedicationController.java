@@ -1,6 +1,5 @@
 package com.matt1479.medicationorganizer.medications;
 
-import com.matt1479.medicationorganizer.security.CurrentUser;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -27,17 +26,15 @@ import jakarta.validation.Valid;
 @Validated
 public class MedicationController {
 
-    private final CurrentUser currentUser;
     private final MedicationService medicationService;
     private final MedicationScheduleService medicationScheduleService;
 
     public MedicationController(
             MedicationService medicationService,
-            MedicationScheduleService medicationScheduleService, CurrentUser currentUser) {
+            MedicationScheduleService medicationScheduleService) {
 
         this.medicationService = medicationService;
         this.medicationScheduleService = medicationScheduleService;
-        this.currentUser = currentUser;
     }
 
     @PostMapping
@@ -60,7 +57,7 @@ public class MedicationController {
 
     @GetMapping("/me")
     public ResponseEntity<List<MedicationResponse>> getAllOwned() {
-        return ResponseEntity.ok(medicationService.getAllOwned(currentUser.getId()));
+        return ResponseEntity.ok(medicationService.getAllOwned());
     }
 
     @PatchMapping("/{id}")

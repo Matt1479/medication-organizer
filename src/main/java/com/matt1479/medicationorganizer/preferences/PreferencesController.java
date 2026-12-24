@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.matt1479.medicationorganizer.preferences.dto.UpdateTextScaleRequest;
 import com.matt1479.medicationorganizer.preferences.dto.PreferencesResponse;
-import com.matt1479.medicationorganizer.security.CurrentUser;
 
 @RestController
 @RequestMapping("/api/preferences")
@@ -29,17 +28,15 @@ import com.matt1479.medicationorganizer.security.CurrentUser;
 public class PreferencesController {
 
     private final PreferencesService preferencesService;
-    private final CurrentUser currentUser;
 
-    public PreferencesController(PreferencesService preferencesService, CurrentUser currentUser) {
+    public PreferencesController(PreferencesService preferencesService) {
         this.preferencesService = preferencesService;
-        this.currentUser = currentUser;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PreferencesResponse createPreferences() {
-        return preferencesService.createPreferences(currentUser.getId());
+        return preferencesService.createPreferences();
     }
 
     @GetMapping("/{id}")
@@ -49,7 +46,7 @@ public class PreferencesController {
 
     @GetMapping("/me")
     public PreferencesResponse getMyPreferences() {
-        return preferencesService.getPreferencesByUserId(currentUser.getId());
+        return preferencesService.getOwnedPreferences();
     }
 
     @GetMapping(path = "/{id}", params = { "userId" })
@@ -57,7 +54,7 @@ public class PreferencesController {
             @PathVariable @Min(1) Long id,
             @RequestParam @Min(1) Long userId) {
 
-        return preferencesService.getPreferencesByIdAndUserId(id, userId);
+        return preferencesService.getPreferencesByIdAndUserId(id);
     }
 
     @GetMapping
@@ -68,33 +65,31 @@ public class PreferencesController {
     @PatchMapping("/me/simplified-mode")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void enableSimplifiedMode() {
-        preferencesService.enableSimplifiedMode(currentUser.getId());
+        preferencesService.enableSimplifiedMode();
     }
 
     @DeleteMapping("/me/simplified-mode")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void disableSimplifiedMode() {
-        preferencesService.disableSimplifiedMode(currentUser.getId());
+        preferencesService.disableSimplifiedMode();
     }
 
     @PatchMapping("/me/text-scale")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changeTextScale(@RequestBody @Valid UpdateTextScaleRequest request) {
-        preferencesService.changeTextScale(
-                currentUser.getId(),
-                request.textScale());
+        preferencesService.changeTextScale(request.textScale());
     }
 
     @PatchMapping("/me/high-contrast")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void enableHighContrast() {
-        preferencesService.enableHighContrast(currentUser.getId());
+        preferencesService.enableHighContrast();
     }
 
     @DeleteMapping("/me/high-contrast")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void disableHighContrast() {
-        preferencesService.disableHighContrast(currentUser.getId());
+        preferencesService.disableHighContrast();
     }
 
 }

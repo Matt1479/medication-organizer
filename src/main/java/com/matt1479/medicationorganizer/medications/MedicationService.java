@@ -8,6 +8,7 @@ import com.matt1479.medicationorganizer.medications.dto.UpdateMedicationRequest;
 import com.matt1479.medicationorganizer.medications.dto.UpdateMedicationStatusRequest;
 import com.matt1479.medicationorganizer.organizers.UserOrganizer;
 import com.matt1479.medicationorganizer.organizers.UserOrganizerRepository;
+import com.matt1479.medicationorganizer.security.AuthorizationService;
 import com.matt1479.medicationorganizer.security.CurrentUser;
 
 import jakarta.validation.Valid;
@@ -29,6 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Validated
 public class MedicationService {
 
+    private final AuthorizationService authorizationService;
     private final CurrentUser currentUser;
     private final MedicationRepository medicationRepository;
     private final UserOrganizerRepository userOrganizerRepository;
@@ -36,11 +38,12 @@ public class MedicationService {
     public MedicationService(
             CurrentUser currentUser,
             MedicationRepository medicationRepository,
-            UserOrganizerRepository userOrganizerRepository) {
+            UserOrganizerRepository userOrganizerRepository, AuthorizationService authorizationService) {
 
         this.userOrganizerRepository = userOrganizerRepository;
         this.medicationRepository = medicationRepository;
         this.currentUser = currentUser;
+        this.authorizationService = authorizationService;
     }
 
     public MedicationResponse create(@Valid CreateMedicationRequest request) {
@@ -87,7 +90,7 @@ public class MedicationService {
 
     @Transactional(readOnly = true)
     public MedicationResponse getById(Long id) {
-        Medication medication = medicationRepository.findById(id)
+        Medication medication = medicationRepository.findByIdAndUserId(id, currentUser.getId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Medication not found."));
 
@@ -96,6 +99,8 @@ public class MedicationService {
 
     @Transactional(readOnly = true)
     public List<MedicationResponse> getAll() {
+        authorizationService.requireAdmin();
+
         List<MedicationResponse> medicationResponses = new ArrayList<>();
 
         medicationRepository.findAll()
@@ -105,10 +110,10 @@ public class MedicationService {
     }
 
     @Transactional(readOnly = true)
-    public List<MedicationResponse> getAllOwned(Long userId) {
+    public List<MedicationResponse> getAllOwned() {
         List<MedicationResponse> medicationResponses = new ArrayList<>();
 
-        medicationRepository.findAllByUserId(userId)
+        medicationRepository.findAllByUserId(currentUser.getId())
                 .forEach((medication) -> medicationResponses.add(toResponse(medication)));
 
         return medicationResponses;

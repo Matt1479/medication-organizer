@@ -1,5 +1,7 @@
 package com.matt1479.medicationorganizer.users;
 
+import com.matt1479.medicationorganizer.security.AuthorizationService;
+import com.matt1479.medicationorganizer.security.CurrentUser;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -15,12 +17,16 @@ import com.matt1479.medicationorganizer.users.dto.UserResponse;
 @Service
 public class UserService {
 
+    private final CurrentUser currentUser;
+    private final AuthorizationService authorizationService;
     private final UserRepository userRepository;
     private final PasswordEncoder encoder;
 
-    public UserService(UserRepository userRepository, PasswordEncoder encoder) {
+    public UserService(UserRepository userRepository, PasswordEncoder encoder, AuthorizationService authorizationService, CurrentUser currentUser) {
         this.userRepository = userRepository;
         this.encoder = encoder;
+        this.authorizationService = authorizationService;
+        this.currentUser = currentUser;
     }
 
     @Transactional
@@ -43,26 +49,30 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public UserResponse getUserById(Long id) {
+        authorizationService.requireAdmin();
+
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found."));
+                .orElseThrow(this::notFound);
 
         return toResponse(user);
     }
 
     @Transactional(readOnly = true)
     public UserResponse getUserByEmail(String email) {
+        authorizationService.requireAdmin();
+
         email = email.trim().toLowerCase();
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found."));
+                .orElseThrow(this::notFound);
 
         return toResponse(user);
     }
 
     @Transactional(readOnly = true)
     public List<UserResponse> getAllUsers() {
+        authorizationService.requireAdmin();
+
         List<UserResponse> userResponses = new ArrayList<>();
 
         userRepository.findAll()
@@ -72,10 +82,8 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse changeEmail(Long id, String currentRawPassword, String newEmail) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found."));
+    public UserResponse changeEmail(String currentRawPassword, String newEmail) {
+        User user = findUser();
 
         newEmail = newEmail.trim().toLowerCase();
 
@@ -103,10 +111,8 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse changeDisplayName(Long id, String currentRawPassword, String newDisplayName) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found."));
+    public UserResponse changeDisplayName(String currentRawPassword, String newDisplayName) {
+        User user = findUser();
 
         newDisplayName = newDisplayName == null ? null : newDisplayName.trim();
 
@@ -127,10 +133,8 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse changePassword(Long id, String currentRawPassword, String newRawPassword) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found."));
+    public UserResponse changePassword(String currentRawPassword, String newRawPassword) {
+        User user = findUser();
 
         if (!encoder.matches(currentRawPassword, user.getPasswordHash())) {
             throw new ResponseStatusException(
@@ -151,9 +155,10 @@ public class UserService {
 
     @Transactional
     public UserResponse enableUser(Long id) {
+        authorizationService.requireAdmin();
+
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found."));
+                .orElseThrow(this::notFound);
 
         if (user.isEnabled()) {
             throw new ResponseStatusException(
@@ -168,9 +173,11 @@ public class UserService {
 
     @Transactional
     public UserResponse disableUser(Long id) {
+        authorizationService.requireAdmin();
+
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found."));
+                .orElseThrow(this::notFound);
+        ;
 
         if (!user.isEnabled()) {
             throw new ResponseStatusException(
@@ -185,9 +192,10 @@ public class UserService {
 
     @Transactional
     public UserResponse addRole(Long id, Role role) {
+        authorizationService.requireAdmin();
+
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found."));
+                .orElseThrow(this::notFound);
 
         if (user.getRoles().contains(role)) {
             throw new ResponseStatusException(
@@ -202,9 +210,10 @@ public class UserService {
 
     @Transactional
     public UserResponse removeRole(Long id, Role role) {
+        authorizationService.requireAdmin();
+
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found."));
+                .orElseThrow(this::notFound);
 
         if (!user.getRoles().contains(role)) {
             throw new ResponseStatusException(
@@ -226,6 +235,16 @@ public class UserService {
                 user.getCreatedAt(),
                 user.getUpdatedAt(),
                 user.getRoles());
+    }
+
+    private ResponseStatusException notFound() {
+        return new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "User not found.");
+    }
+
+    private User findUser() {
+        return userRepository.findById(currentUser.getId())
+            .orElseThrow(this::notFound);
     }
 
 }

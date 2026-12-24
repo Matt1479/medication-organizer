@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 import com.matt1479.medicationorganizer.organizers.dto.CreateUserOrganizerRequest;
 import com.matt1479.medicationorganizer.organizers.dto.UpdateDisplayNameRequest;
 import com.matt1479.medicationorganizer.organizers.dto.UserOrganizerResponse;
-import com.matt1479.medicationorganizer.security.CurrentUser;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -29,18 +28,15 @@ import jakarta.validation.constraints.Min;
 public class UserOrganizerController {
 
     private final UserOrganizerService userOrganizerService;
-    private final CurrentUser currentUser;
 
-    public UserOrganizerController(UserOrganizerService userOrganizerService, CurrentUser currentUser) {
+    public UserOrganizerController(UserOrganizerService userOrganizerService) {
         this.userOrganizerService = userOrganizerService;
-        this.currentUser = currentUser;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserOrganizerResponse createUserOrganizer(@RequestBody @Valid CreateUserOrganizerRequest request) {
         return userOrganizerService.createUserOrganizer(
-                currentUser.getId(),
                 request.organizerId(),
                 request.displayName());
     }
@@ -52,7 +48,7 @@ public class UserOrganizerController {
 
     @GetMapping("/me")
     public List<UserOrganizerResponse> getMyUserOrganizers() {
-        return userOrganizerService.getUserOrganizersByUserId(currentUser.getId());
+        return userOrganizerService.getUserOrganizersByUserId();
     }
 
     @GetMapping(params = { "organizerId" })
@@ -89,13 +85,13 @@ public class UserOrganizerController {
     @PatchMapping("/me/{userOrganizerId}/default")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void makeDefault(@PathVariable @Min(1) Long userOrganizerId) {
-        userOrganizerService.makeDefault(currentUser.getId(), userOrganizerId);
+        userOrganizerService.makeDefault(userOrganizerId);
     }
 
     @DeleteMapping("/me/{userOrganizerId}/default")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeDefault(@PathVariable @Min(1) Long userOrganizerId) {
-        userOrganizerService.removeDefault(currentUser.getId(), userOrganizerId);
+        userOrganizerService.removeDefault(userOrganizerId);
     }
 
 }

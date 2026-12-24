@@ -1,5 +1,6 @@
 package com.matt1479.medicationorganizer.organizers;
 
+import com.matt1479.medicationorganizer.security.AuthorizationService;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -17,10 +18,12 @@ import com.matt1479.medicationorganizer.organizers.dto.OrganizerResponse;
 @Service
 public class OrganizerService {
 
+    private final AuthorizationService authorizationService;
     private final OrganizerRepository organizerRepository;
 
-    public OrganizerService(OrganizerRepository organizerRepository) {
+    public OrganizerService(OrganizerRepository organizerRepository, AuthorizationService authorizationService) {
         this.organizerRepository = organizerRepository;
+        this.authorizationService = authorizationService;
     }
 
     @Transactional
@@ -32,6 +35,8 @@ public class OrganizerService {
             String description,
             String qrCode,
             List<Compartment> compartments) {
+
+        authorizationService.requireAdmin();
 
         productCode = normalizeCode(productCode);
         name = name.trim();
@@ -132,6 +137,8 @@ public class OrganizerService {
 
     @Transactional
     public OrganizerResponse changeProductCode(Long id, String newProductCode) {
+        authorizationService.requireAdmin();
+
         newProductCode = normalizeCode(newProductCode);
 
         Organizer organizer = organizerRepository.findById(id)
@@ -156,6 +163,8 @@ public class OrganizerService {
 
     @Transactional
     public OrganizerResponse changeName(Long id, String newName) {
+        authorizationService.requireAdmin();
+
         newName = newName.trim();
 
         Organizer organizer = organizerRepository.findById(id)
@@ -175,6 +184,8 @@ public class OrganizerService {
 
     @Transactional
     public OrganizerResponse changeDescription(Long id, String newDescription) {
+        authorizationService.requireAdmin();
+
         if (newDescription != null) {
             newDescription = newDescription.isBlank() ? null : newDescription.trim();
         }
@@ -196,6 +207,8 @@ public class OrganizerService {
 
     @Transactional
     public OrganizerResponse changeQrCode(Long id, String newQrCode) {
+        authorizationService.requireAdmin();
+
         if (newQrCode != null) {
             newQrCode = newQrCode.isBlank() ? null : normalizeCode(newQrCode);
         }
@@ -217,6 +230,8 @@ public class OrganizerService {
 
     @Transactional
     public OrganizerResponse activateOrganizer(Long id) {
+        authorizationService.requireAdmin();
+
         Organizer organizer = organizerRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Organizer not found."));
@@ -239,6 +254,8 @@ public class OrganizerService {
 
     @Transactional
     public OrganizerResponse deactivateOrganizer(Long id) {
+        authorizationService.requireAdmin();
+
         Organizer organizer = organizerRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Organizer not found."));
@@ -262,6 +279,8 @@ public class OrganizerService {
             TimeOfDay timeOfDay,
             LocalTime timeFrom,
             LocalTime timeTo) {
+
+        authorizationService.requireAdmin();
 
         Organizer organizer = organizerRepository.findById(organizerId)
                 .orElseThrow(() -> new ResponseStatusException(
